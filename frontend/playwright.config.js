@@ -10,6 +10,7 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:5173",
     trace: "on-first-retry",
+    video: "on",
     headless: true,
   },
   projects: [
@@ -20,7 +21,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "cd backend && python main.py",
+      command: "cd ../backend && python -m uvicorn main:app --host 0.0.0.0 --port 8000",
       port: 8000,
       reuseExistingServer: !process.env.CI,
     },
