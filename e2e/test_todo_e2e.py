@@ -499,7 +499,7 @@ class TestTodoAppE2E:
 
     def test_clear_completed_persists_after_refresh(self, page: Page):
         """Clearing removes completed todos, keeps active ones, and persists across reload"""
-        active, done = self._seed([("Active one", False), ("Done one", True), ("Done two", True)])
+        active, done, _ = self._seed([("Active one", False), ("Done one", True), ("Done two", True)])
         page.goto(APP_URL)
         btn = page.locator('[data-testid="clear-completed-btn"]')
         expect(btn).to_contain_text("2")
