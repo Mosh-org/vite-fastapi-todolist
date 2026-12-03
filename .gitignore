@@ -8,3 +8,4 @@ playwright-report
 backend/uv.lock
 e2e/uv.lock
 tmp/
+dist/

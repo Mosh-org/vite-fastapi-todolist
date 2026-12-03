@@ -2,7 +2,51 @@ import React, { useState } from "react";
 import { IoAdd, IoTrash, IoCreate, IoCheckmark, IoClose } from "react-icons/io5";
 import useTodos from "./hooks/useTodos.js";
 
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "active", label: "Active" },
+  { key: "completed", label: "Completed" },
+];
+
+const EMPTY_FILTER_MESSAGES = {
+  active: "No active todos",
+  completed: "No completed todos",
+};
+
+function TodoFilter({ filter, onChange }) {
+  return (
+    <div role="group" aria-label="Filter todos" style={{ display: "flex", gap: 6 }}>
+      {FILTERS.map(({ key, label }) => {
+        const selected = filter === key;
+        return (
+          <button
+            key={key}
+            type="button"
+            data-testid={`filter-${key}`}
+            aria-pressed={selected}
+            onClick={() => onChange(key)}
+            style={{
+              fontFamily: "'Plus Jakarta Sans', sans-serif",
+              padding: "5px 12px",
+              borderRadius: 20,
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+              border: selected ? "1px solid #2563eb" : "1px solid #e2e8f0",
+              background: selected ? "#2563eb" : "#fff",
+              color: selected ? "#fff" : "#64748b",
+            }}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function App() {
+  const [filter, setFilter] = useState("all");
   const [newTodoTitle, setNewTodoTitle] = useState("");
   const [newTodoDescription, setNewTodoDescription] = useState("");
   const [editingTodo, setEditingTodo] = useState(null);
@@ -17,10 +61,12 @@ function App() {
     updateTodo,
     toggleTodoCompletion,
     deleteTodo,
+    clearCompleted,
     isCreating,
     isUpdating,
     isToggling,
     isDeleting,
+    isClearing,
   } = useTodos();
 
   const handleCreateTodo = (e) => {
@@ -47,6 +93,9 @@ function App() {
 
   const completedCount = todos.filter((t) => t.completed).length;
   const pendingCount = todos.length - completedCount;
+  const visibleTodos = todos.filter((t) =>
+    filter === "active" ? !t.completed : filter === "completed" ? t.completed : true
+  );
 
   return (
     <div style={{ minHeight: "100vh", background: "#fff" }}>
@@ -165,6 +214,32 @@ function App() {
           </div>
         )}
 
+        {/* Filter and clear completed */}
+        {todos.length > 0 && (
+          <div style={{ marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+            <TodoFilter filter={filter} onChange={setFilter} />
+            <button
+              type="button"
+              data-testid="clear-completed-btn"
+              onClick={() => clearCompleted()}
+              disabled={completedCount === 0 || isClearing}
+              style={{
+                fontFamily: "'Plus Jakarta Sans', sans-serif",
+                padding: "5px 12px",
+                borderRadius: 6,
+                fontSize: 12,
+                fontWeight: 600,
+                background: "transparent",
+                border: "1.5px solid #e2e8f0",
+                color: completedCount === 0 ? "#cbd5e1" : "#dc2626",
+                cursor: completedCount === 0 ? "default" : "pointer",
+              }}
+            >
+              {isClearing ? "Clearing…" : `Clear completed (${completedCount})`}
+            </button>
+          </div>
+        )}
+
         {/* Error */}
         {error && (
           <div style={{ padding: "12px 16px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, color: "#dc2626", fontSize: 14, marginBottom: 24 }}>
@@ -194,10 +269,17 @@ function App() {
           </div>
         )}
 
+        {/* Empty state for the active filter */}
+        {!isLoading && todos.length > 0 && visibleTodos.length === 0 && (
+          <div data-testid="filter-empty-state" style={{ textAlign: "center", padding: "48px 0" }}>
+            <p style={{ color: "#94a3b8", fontSize: 15, margin: 0 }}>{EMPTY_FILTER_MESSAGES[filter]}</p>
+          </div>
+        )}
+
         {/* Todo list */}
-        {!isLoading && todos.length > 0 && (
+        {!isLoading && visibleTodos.length > 0 && (
           <div style={{ paddingLeft: 24 }}>
-            {todos.map((todo) => (
+            {visibleTodos.map((todo) => (
               <div
                 key={todo.id}
                 className="todo-item todo-row"

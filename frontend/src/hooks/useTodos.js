@@ -131,6 +131,30 @@ const useTodos = () => {
     },
   });
 
+  // Mutation for clearing all completed todos
+  const clearCompletedMutation = useMutation({
+    mutationFn: () => todoService.clearCompleted(),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["todos"] });
+      styledToast({
+        title: "Completed todos cleared",
+        description: `Removed ${data.deleted_count} completed ${data.deleted_count === 1 ? "todo" : "todos"}`,
+        status: "success",
+        duration: 3000,
+        isClosable: true,
+      });
+    },
+    onError: (error) => {
+      styledToast({
+        title: "Error",
+        description: error.message,
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+      });
+    },
+  });
+
   return {
     // Data
     todos: todosQuery.data || [],
@@ -142,12 +166,14 @@ const useTodos = () => {
     updateTodo: updateTodoMutation.mutate,
     toggleTodoCompletion: toggleCompletionMutation.mutate,
     deleteTodo: deleteTodoMutation.mutate,
+    clearCompleted: clearCompletedMutation.mutate,
 
     // Mutation states
     isCreating: createTodoMutation.isPending,
     isUpdating: updateTodoMutation.isPending,
     isToggling: toggleCompletionMutation.isPending,
     isDeleting: deleteTodoMutation.isPending,
+    isClearing: clearCompletedMutation.isPending,
   };
 };
 
