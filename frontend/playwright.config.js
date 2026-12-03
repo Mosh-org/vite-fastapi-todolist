@@ -6,7 +6,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: [["line"], ["json", { outputFile: `${process.env.MCODE_DIR}/fe_testing/playwright-results.json` }]],
+  reporter: process.env.MCODE_DIR
+    ? [["line"], ["json", { outputFile: `${process.env.MCODE_DIR}/fe_testing/playwright-results.json` }]]
+    : "line",
   use: {
     baseURL: "http://localhost:5173",
     trace: "on-first-retry",
