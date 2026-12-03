@@ -19,10 +19,6 @@ uv pip install -r requirements.txt
 cd frontend
 npm install
 
-# E2E — install playwright browser
-cd e2e
-uv run --with pytest --with pytest-playwright --with playwright --with requests \
-  python -m playwright install chromium
 ```
 
 ### Starting Services (background processes)
@@ -52,13 +48,10 @@ npm run preview    # Preview production build
 ```
 
 ### End-to-End Testing
-E2E tests spin up their own isolated backend (port 8001) and frontend (port 5175). Do not use ports 8001 or 5175 for anything else while running E2E tests.
+E2E tests are the Playwright tests in `frontend/tests`, run with the frontend's pinned `@playwright/test`. The config starts the backend (port 8000) and the frontend (port 5173).
 ```bash
-cd e2e
-uv run --with pytest --with pytest-playwright --with playwright --with requests \
-  python -m pytest test_todo_e2e.py -v                    # All E2E tests
-uv run --with pytest --with pytest-playwright --with playwright --with requests \
-  python -m pytest test_todo_e2e.py::TestTodoAppE2E::test_app_title -v  # Single test
+cd frontend
+npx playwright test --project=chromium   # All E2E tests
 ```
 
 ### Docker Development

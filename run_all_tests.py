@@ -38,7 +38,6 @@ def main():
     """Main test runner"""
     project_root = Path(__file__).parent
     backend_dir = project_root / "backend"
-    e2e_dir = project_root / "e2e"
     
     print("🧪 Todo List App - Comprehensive Test Suite")
     print("="*60)
@@ -66,13 +65,8 @@ def main():
     print("Uses separate test database in temp directory")
     
     e2e_success = run_command(
-        ["python3", "-m", "pytest", "test_todo_e2e.py::TestTodoAppE2E::test_app_title", 
-         "test_todo_e2e.py::TestTodoAppE2E::test_create_todo",
-         "test_todo_e2e.py::TestTodoAppE2E::test_toggle_todo_completion",
-         "test_todo_e2e.py::TestTodoAppE2E::test_delete_todo",
-         "test_todo_e2e.py::TestTodoAppE2E::test_complex_workflow",
-         "-v", "--tb=short"],
-        cwd=e2e_dir,
+        ["npx", "playwright", "test", "--project=chromium"],
+        cwd=project_root / "frontend",
         description="End-to-End Tests (Core Workflows)"
     )
     results.append(("End-to-End Tests", e2e_success))

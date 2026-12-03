@@ -67,8 +67,6 @@ frontend/
 ### End-to-End Testing
 
 ```
-e2e/
-├── test_todo_e2e.py    # Comprehensive user workflow tests
 └── pyproject.toml      # Test configuration
 ```
 
@@ -117,10 +115,9 @@ cd backend
 pytest test_api.py -v
 
 # 🌐 End-to-end tests (13 tests, 10.4s)
-cd e2e && python3 -m pytest test_todo_e2e.py -v
+cd frontend && npx playwright test --project=chromium
 
 # ⚡ Quick smoke test
-python3 -m pytest test_todo_e2e.py::TestTodoAppE2E::test_app_title -v
 ```
 
 <div align="center">
