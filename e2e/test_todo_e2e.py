@@ -524,6 +524,43 @@ class TestTodoAppE2E:
         page.goto(APP_URL)
         expect(page.locator('[data-testid="clear-completed-btn"]')).to_be_disabled()
 
+    def test_filter_toolbar_hidden_when_no_todos(self, page: Page):
+        page.goto(APP_URL)
+        expect(page.locator("text=No todos yet")).to_be_visible()
+        expect(page.locator('[data-testid="filter-all"]')).to_have_count(0)
+        expect(page.locator('[data-testid="clear-completed-btn"]')).to_have_count(0)
+
+    def test_filter_resets_to_all_after_refresh(self, page: Page):
+        """Filter is UI state only; data persists, filter resets to All"""
+        ids = self._seed()
+        page.goto(APP_URL)
+        page.click('[data-testid="filter-completed"]')
+        expect(page.locator('[data-testid="filter-completed"]')).to_have_attribute("aria-pressed", "true")
+        page.reload()
+        expect(page.locator('[data-testid="filter-all"]')).to_have_attribute("aria-pressed", "true")
+        expect(page.locator(f'[data-testid="todo-{ids["Active one"]}"]')).to_be_visible()
+        expect(page.locator(f'[data-testid="todo-{ids["Done one"]}"]')).to_be_visible()
+
+    def test_clear_completed_under_completed_filter(self, page: Page):
+        self._seed(active=("Stay",), completed=("Gone",))
+        page.goto(APP_URL)
+        page.click('[data-testid="filter-completed"]')
+        page.click('[data-testid="clear-completed-btn"]')
+        expect(page.locator('[data-testid="filter-empty"]')).to_have_text("No completed todos")
+        expect(page.locator("text=1 pending")).to_be_visible()
+        expect(page.locator("text=0 done")).to_be_visible()
+        expect(page.locator('[data-testid="clear-completed-btn"]')).to_be_disabled()
+
+    def test_counters_update_when_toggling_under_filter(self, page: Page):
+        ids = self._seed(active=("A", "B"), completed=())
+        page.goto(APP_URL)
+        page.click('[data-testid="filter-active"]')
+        page.click(f'[data-testid="toggle-{ids["A"]}"]')
+        expect(page.locator(f'[data-testid="todo-{ids["A"]}"]')).not_to_be_visible()
+        expect(page.locator("text=1 pending")).to_be_visible()
+        expect(page.locator("text=1 done")).to_be_visible()
+        expect(page.locator(f'[data-testid="todo-{ids["B"]}"]')).to_be_visible()
+
     def test_no_console_errors_with_filters(self, page: Page):
         errors = []
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
