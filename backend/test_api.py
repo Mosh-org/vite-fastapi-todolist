@@ -225,3 +225,48 @@ def test_complex_workflow(client):
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_clear_completed_none_completed(client):
+    """Clearing with no completed todos is a no-op returning 0"""
+    client.post("/api/todos", json={"title": "Active", "description": ""})
+    response = client.delete("/api/todos/completed")
+    assert response.status_code == 200
+    assert response.json()["deleted_count"] == 0
+    assert len(client.get("/api/todos").json()) == 1
+
+
+def test_clear_completed_some_completed(client, setup_todos):
+    """Only completed todos are removed; others remain intact"""
+    response = client.delete("/api/todos/completed")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["deleted_count"] == 1
+    assert "message" in body
+    remaining = client.get("/api/todos").json()
+    assert [t["title"] for t in remaining] == ["Buy groceries"]
+    assert remaining[0]["completed"] is False
+
+
+def test_clear_completed_all_completed(client):
+    """All todos completed -> all removed, then idempotent"""
+    for title in ("A", "B", "C"):
+        todo = client.post("/api/todos", json={"title": title, "description": ""}).json()
+        client.post(f"/api/todos/{todo['id']}/toggle")
+    assert client.delete("/api/todos/completed").json()["deleted_count"] == 3
+    assert client.get("/api/todos").json() == []
+    assert client.delete("/api/todos/completed").json()["deleted_count"] == 0
+
+
+def test_clear_completed_route_not_shadowed(client):
+    """DELETE /api/todos/completed must not be handled by /api/todos/{todo_id}"""
+    response = client.delete("/api/todos/completed")
+    assert response.status_code == 200
+    assert response.status_code != 422
+
+
+def test_delete_single_todo_still_works(client, setup_todos):
+    """Regression: deleting by id and 404 for unknown id still behave"""
+    todos = client.get("/api/todos").json()
+    assert client.delete(f"/api/todos/{todos[0]['id']}").status_code == 200
+    assert client.delete("/api/todos/9999").status_code == 404

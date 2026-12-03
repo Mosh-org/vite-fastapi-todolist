@@ -55,6 +55,12 @@ def get_all_todos():
     """Get all todos"""
     return todo_controller.get_all_todos()
 
+# Must be registered before /api/todos/{todo_id} so "completed" is not parsed as an id
+@app.delete("/api/todos/completed")
+def clear_completed_todos():
+    """Delete all completed todos"""
+    return todo_controller.clear_completed()
+
 @app.get("/api/todos/{todo_id}", response_model=TodoResponse)
 def get_todo(todo_id: int):
     """Get a specific todo by ID"""
