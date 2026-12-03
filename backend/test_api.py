@@ -225,3 +225,39 @@ def test_complex_workflow(client):
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_clear_completed_none_completed(client):
+    """Clearing with no completed todos deletes nothing"""
+    Todo.create(title="Open", completed=False)
+    response = client.delete("/api/todos/completed")
+    assert response.status_code == 200
+    assert response.json() == {"deleted": 0}
+    assert len(client.get("/api/todos").json()) == 1
+
+
+def test_clear_completed_some_completed(client, setup_todos):
+    """Only completed todos are removed; remaining stay intact"""
+    response = client.delete("/api/todos/completed")
+    assert response.status_code == 200
+    assert response.json() == {"deleted": 1}
+    remaining = client.get("/api/todos").json()
+    assert len(remaining) == 1
+    assert remaining[0]["title"] == "Buy groceries"
+    assert remaining[0]["completed"] is False
+
+
+def test_clear_completed_all_completed(client):
+    """All completed todos are removed"""
+    Todo.create(title="A", completed=True)
+    Todo.create(title="B", completed=True)
+    response = client.delete("/api/todos/completed")
+    assert response.json() == {"deleted": 2}
+    assert client.get("/api/todos").json() == []
+
+
+def test_clear_completed_route_not_shadowed(client):
+    """/api/todos/completed must not be matched by /api/todos/{todo_id} (would be 422)"""
+    response = client.delete("/api/todos/completed")
+    assert response.status_code == 200
+    assert "deleted" in response.json()

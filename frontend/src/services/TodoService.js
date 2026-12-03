@@ -63,6 +63,14 @@ class TodoService extends ApiService {
   async deleteTodo(id) {
     return this.delete(`${this.basePath}/${id}`);
   }
+
+  /**
+   * Delete all completed todos
+   * @returns {Promise<{deleted: number}>}
+   */
+  async clearCompleted() {
+    return this.delete(`${this.basePath}/completed`);
+  }
 }
 
 export default TodoService;

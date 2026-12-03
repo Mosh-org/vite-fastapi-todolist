@@ -8,6 +8,7 @@ function App() {
   const [editingTodo, setEditingTodo] = useState(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
+  const [filter, setFilter] = useState("all");
 
   const {
     todos,
@@ -17,10 +18,12 @@ function App() {
     updateTodo,
     toggleTodoCompletion,
     deleteTodo,
+    clearCompleted,
     isCreating,
     isUpdating,
     isToggling,
     isDeleting,
+    isClearing,
   } = useTodos();
 
   const handleCreateTodo = (e) => {
@@ -47,6 +50,23 @@ function App() {
 
   const completedCount = todos.filter((t) => t.completed).length;
   const pendingCount = todos.length - completedCount;
+
+  const filteredTodos = todos.filter((t) =>
+    filter === "active" ? !t.completed : filter === "completed" ? t.completed : true
+  );
+  const emptyFilterMessage = filter === "active" ? "No active todos" : "No completed todos";
+
+  const filterButtonStyle = (active) => ({
+    fontFamily: "'Plus Jakarta Sans', sans-serif",
+    padding: "5px 12px",
+    borderRadius: 20,
+    fontSize: 12,
+    fontWeight: 600,
+    cursor: "pointer",
+    border: active ? "1px solid #2563eb" : "1px solid #e2e8f0",
+    background: active ? "#eff6ff" : "#fff",
+    color: active ? "#2563eb" : "#64748b",
+  });
 
   return (
     <div style={{ minHeight: "100vh", background: "#fff" }}>
@@ -165,6 +185,44 @@ function App() {
           </div>
         )}
 
+        {/* Filter toolbar */}
+        {todos.length > 0 && (
+          <div style={{ marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+            {["all", "active", "completed"].map((f) => (
+              <button
+                key={f}
+                type="button"
+                data-testid={`filter-${f}`}
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
+                style={filterButtonStyle(filter === f)}
+              >
+                {f.charAt(0).toUpperCase() + f.slice(1)}
+              </button>
+            ))}
+            <div style={{ flex: 1 }} />
+            <button
+              type="button"
+              data-testid="clear-completed-btn"
+              onClick={() => clearCompleted()}
+              disabled={completedCount === 0 || isClearing}
+              style={{
+                fontFamily: "'Plus Jakarta Sans', sans-serif",
+                padding: "5px 12px",
+                borderRadius: 6,
+                fontSize: 12,
+                fontWeight: 600,
+                border: "1px solid #e2e8f0",
+                background: "transparent",
+                color: completedCount === 0 ? "#cbd5e1" : "#dc2626",
+                cursor: completedCount === 0 ? "default" : "pointer",
+              }}
+            >
+              Clear completed
+            </button>
+          </div>
+        )}
+
         {/* Error */}
         {error && (
           <div style={{ padding: "12px 16px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, color: "#dc2626", fontSize: 14, marginBottom: 24 }}>
@@ -194,10 +252,17 @@ function App() {
           </div>
         )}
 
+        {/* Filtered empty state */}
+        {!isLoading && todos.length > 0 && filteredTodos.length === 0 && (
+          <div data-testid="filter-empty" style={{ textAlign: "center", padding: "40px 0" }}>
+            <p style={{ color: "#94a3b8", fontSize: 15, margin: 0 }}>{emptyFilterMessage}</p>
+          </div>
+        )}
+
         {/* Todo list */}
-        {!isLoading && todos.length > 0 && (
+        {!isLoading && filteredTodos.length > 0 && (
           <div style={{ paddingLeft: 24 }}>
-            {todos.map((todo) => (
+            {filteredTodos.map((todo) => (
               <div
                 key={todo.id}
                 className="todo-item todo-row"
