@@ -61,7 +61,7 @@ test.describe("Filter toolbar", () => {
   });
 
   test("toggling on Active removes the row and updates counters", async ({ page, request }) => {
-    const [milk, dog, book] = await seed(request, [["Buy milk", false], ["Walk dog", true], ["Read book", false]]);
+    const [milk, , book] = await seed(request, [["Buy milk", false], ["Walk dog", true], ["Read book", false]]);
     await page.goto("/");
     await page.getByTestId("filter-active").click();
     await page.getByTestId(`toggle-${milk.id}`).click();
