@@ -75,6 +75,11 @@ def toggle_todo_completion(todo_id: int):
     """Toggle a todo's completion status"""
     return todo_controller.toggle_todo_completion(todo_id)
 
+@app.delete("/api/todos/completed")
+def clear_completed_todos():
+    """Delete all completed todos (declared before the parameterized delete route)"""
+    return todo_controller.clear_completed()
+
 @app.delete("/api/todos/{todo_id}")
 def delete_todo(todo_id: int):
     """Delete a todo"""

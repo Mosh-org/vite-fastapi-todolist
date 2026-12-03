@@ -52,3 +52,7 @@ class TodoService:
         """Delete a todo and return success message"""
         self.repository.delete_by_id(todo_id)
         return {"message": f"Todo with id '{todo_id}' deleted"}
+
+    def clear_completed(self) -> dict:
+        """Delete all completed todos and return how many were removed"""
+        return {"deleted": self.repository.delete_completed()}

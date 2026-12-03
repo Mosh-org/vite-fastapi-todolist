@@ -437,5 +437,104 @@ class TestTodoAppE2E:
         expect(page.locator("text=1 Pending")).to_be_visible()
         expect(page.locator("text=0 Done")).to_be_visible()
 
+    def _seed(self, active=("Active one",), completed=("Done one",)):
+        """Seed todos through the API; returns {title: id}"""
+        ids = {}
+        for title in active:
+            ids[title] = requests.post(f"{API_URL}/api/todos", json={"title": title}).json()["id"]
+        for title in completed:
+            todo_id = requests.post(f"{API_URL}/api/todos", json={"title": title}).json()["id"]
+            requests.post(f"{API_URL}/api/todos/{todo_id}/toggle")
+            ids[title] = todo_id
+        return ids
+
+    def test_filter_switching_and_counts(self, page: Page):
+        """Filters show the right todos; counters always use all todos"""
+        ids = self._seed()
+        page.goto(APP_URL)
+        active_row = page.locator(f'[data-testid="todo-{ids["Active one"]}"]')
+        done_row = page.locator(f'[data-testid="todo-{ids["Done one"]}"]')
+        expect(page.locator('[data-testid="filter-all"]')).to_have_attribute("aria-pressed", "true")
+        expect(active_row).to_be_visible()
+        expect(done_row).to_be_visible()
+
+        page.click('[data-testid="filter-active"]')
+        expect(page.locator('[data-testid="filter-active"]')).to_have_attribute("aria-pressed", "true")
+        expect(page.locator('[data-testid="filter-all"]')).to_have_attribute("aria-pressed", "false")
+        expect(active_row).to_be_visible()
+        expect(done_row).not_to_be_visible()
+
+        page.click('[data-testid="filter-completed"]')
+        expect(done_row).to_be_visible()
+        expect(active_row).not_to_be_visible()
+
+        # Counters unaffected by the filter
+        expect(page.locator("text=1 pending")).to_be_visible()
+        expect(page.locator("text=1 done")).to_be_visible()
+
+        page.click('[data-testid="filter-all"]')
+        expect(active_row).to_be_visible()
+        expect(done_row).to_be_visible()
+
+    def test_filter_empty_states(self, page: Page):
+        """Filtered empty-state messages"""
+        self._seed(active=("Only active",), completed=())
+        page.goto(APP_URL)
+        page.click('[data-testid="filter-completed"]')
+        expect(page.locator("text=No completed todos")).to_be_visible()
+
+        requests.delete(f"{API_URL}/api/todos/completed")
+        for todo in requests.get(f"{API_URL}/api/todos").json():
+            requests.post(f"{API_URL}/api/todos/{todo['id']}/toggle")
+        page.reload()
+        page.click('[data-testid="filter-active"]')
+        expect(page.locator("text=No active todos")).to_be_visible()
+
+    def test_toggled_todo_disappears_from_filter(self, page: Page):
+        """A todo toggled out of the current filter disappears"""
+        ids = self._seed(active=("Will complete",), completed=())
+        page.goto(APP_URL)
+        page.click('[data-testid="filter-active"]')
+        row = page.locator(f'[data-testid="todo-{ids["Will complete"]}"]')
+        expect(row).to_be_visible()
+        page.click(f'[data-testid="toggle-{ids["Will complete"]}"]')
+        expect(row).not_to_be_visible()
+        expect(page.locator("text=No active todos")).to_be_visible()
+
+    def test_clear_completed(self, page: Page):
+        """Clear completed removes only completed todos and persists after refresh"""
+        ids = self._seed(active=("Keep me",), completed=("Done A", "Done B"))
+        page.goto(APP_URL)
+        clear_btn = page.locator('[data-testid="clear-completed-btn"]')
+        expect(clear_btn).to_be_enabled()
+        clear_btn.click()
+
+        expect(page.locator(f'[data-testid="todo-{ids["Done A"]}"]')).not_to_be_visible()
+        expect(page.locator(f'[data-testid="todo-{ids["Done B"]}"]')).not_to_be_visible()
+        expect(page.locator(f'[data-testid="todo-{ids["Keep me"]}"]')).to_be_visible()
+        expect(page.locator("text=0 done")).to_be_visible()
+        expect(clear_btn).to_be_disabled()
+
+        page.reload()
+        expect(page.locator(f'[data-testid="todo-{ids["Keep me"]}"]')).to_be_visible()
+        expect(page.locator(f'[data-testid="todo-{ids["Done A"]}"]')).not_to_be_visible()
+
+    def test_clear_completed_disabled_without_completed(self, page: Page):
+        self._seed(completed=())
+        page.goto(APP_URL)
+        expect(page.locator('[data-testid="clear-completed-btn"]')).to_be_disabled()
+
+    def test_no_console_errors_with_filters(self, page: Page):
+        errors = []
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        self._seed()
+        page.goto(APP_URL)
+        for f in ("active", "completed", "all"):
+            page.click(f'[data-testid="filter-{f}"]')
+        page.click('[data-testid="clear-completed-btn"]')
+        page.wait_for_timeout(500)
+        assert errors == [], f"Console errors: {errors}"
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
