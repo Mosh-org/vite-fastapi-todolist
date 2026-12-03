@@ -31,8 +31,8 @@ def test_api(ctx):
 @task
 def test_e2e(ctx):
     """Run end-to-end tests"""
-    with ctx.cd("e2e"):
-        ctx.run("python3 -m pytest test_todo_e2e.py -v")
+    with ctx.cd("frontend"):
+        ctx.run("npx playwright test --project=chromium")
 
 
 @task
@@ -105,10 +105,6 @@ def clean(ctx):
         ctx.run("rm -rf dist", warn=True)
         ctx.run("rm -rf node_modules/.cache", warn=True)
     
-    print("Cleaning e2e...")
-    with ctx.cd("e2e"):
-        ctx.run("rm -rf __pycache__", warn=True)
-        ctx.run("rm -rf .pytest_cache", warn=True)
 
 
 @task
