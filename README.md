@@ -131,6 +131,40 @@ python3 -m pytest test_todo_e2e.py::TestTodoAppE2E::test_app_title -v
 
 </div>
 
+## ▶️ Running the Backend
+
+The backend is managed with [uv](https://docs.astral.sh/uv/). Run these commands from the `backend/` directory:
+
+```bash
+cd backend
+
+# One-time setup: create a virtual environment and install dependencies
+uv venv
+uv pip install -r requirements.txt
+
+# Start the development server
+uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+The API is served on **port 8000** (interactive docs at http://localhost:8000/docs).
+
+### Environment (`APP_ENV`)
+
+The `APP_ENV` environment variable (read in `backend/config/environment.py`) selects the configuration:
+
+| `APP_ENV` | Port | Database | Notes |
+|-----------|------|----------|-------|
+| `development` (default) | 8000 | `todos_development.sqlite` | Auto-reload enabled |
+| `test` | 8001 | `todos_test.sqlite` (system temp dir) | Used by the E2E tests; no reload |
+| `production` | 8000 | `todos_production.sqlite` | No reload; CORS origins must be configured |
+
+### Backend Tests
+
+```bash
+cd backend
+uv run pytest test_api.py -v
+```
+
 ## 📡 API Reference
 
 All API endpoints are prefixed with `/api/todos`
