@@ -22,6 +22,69 @@ Iterate from a todo list to any app. Use this repo as a base.
 
 ---
 
+## 📖 Project Overview
+
+### Purpose
+
+A full-stack todo list application meant to be used as a template: it provides a working React frontend, FastAPI backend, and test suites that you can iterate on to build any other app. Todos have a title, an optional description, and a completion status.
+
+### Tech Stack
+
+- **Backend**: Python, FastAPI, Peewee ORM, SQLite, Pydantic; tests with pytest
+- **Frontend**: React, Vite, Chakra UI v2, TanStack React Query
+- **E2E testing**: Playwright (Python, pytest)
+- **Tooling**: uv for Python environments (see `CLAUDE.md`), npm for the frontend, Docker Compose for containers
+
+### Architecture
+
+The backend is layered, with each layer depending only on the one below it:
+
+```
+Controller (controllers.py)   HTTP request/response handling, error translation
+    ↓
+Repository (repositories.py)  Data access, conversion to response models
+    ↓
+Service (services.py)         Business logic
+    ↓
+Peewee models (models.py)  →  SQLite (todo.db)
+```
+
+`main.py` configures the FastAPI app and routes that delegate to `TodoController`; `schemas.py` holds the Pydantic request/response models. The `Todo` table has `id`, `title`, `description` and `completed` fields. Backend tests use an in-memory SQLite database.
+
+The frontend mirrors this with a service layer: `ApiService` (base HTTP client) → `TodoService` (todo API calls) → `useTodos` hook (React Query) → `App.jsx`.
+
+### Frontend-to-Backend Data Flow
+
+1. A user interaction in a React component calls the `useTodos` hook.
+2. The hook runs a React Query query/mutation that calls a `TodoService` method, which issues an HTTP request via `ApiService`. In development Vite proxies `/api/*` to the backend.
+3. The FastAPI route delegates to `TodoController` → `TodoRepository` → `TodoService`, which reads or writes SQLite through Peewee.
+4. The JSON response returns to the frontend, React Query updates (or invalidates) its cache, and the UI re-renders.
+
+### Features
+
+- Create todos with a title and optional description
+- List todos with pending/completed badges
+- Edit todos inline
+- Toggle completion, with completed todos visually distinct
+- Delete todos
+- Toast notifications for operations, responsive layout
+- Interactive API docs at `/docs` (Swagger UI) and `/redoc`
+
+### Ports
+
+| Service | Port |
+|---------|------|
+| Backend (FastAPI) | 8000 |
+| Frontend (Vite dev server) | 5173 (Vite bumps to the next free port if taken) |
+| E2E backend (isolated) | 8001 |
+| E2E frontend (isolated) | 5175 |
+
+The E2E tests start their own backend and frontend on 8001 and 5175, so keep those ports free while running them.
+
+For detailed development commands and conventions, see [`CLAUDE.md`](CLAUDE.md).
+
+---
+
 ## 🏗️ Project Structure
 
 ### Backend Architecture (Python/FastAPI)
