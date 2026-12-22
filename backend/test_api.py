@@ -223,5 +223,64 @@ def test_complex_workflow(client):
     assert response.status_code == 200
 
 
+def test_create_todo_strips_title_whitespace(client):
+    response = client.post("/api/todos", json={"title": "  Padded  "})
+    assert response.status_code == 200
+    assert response.json()["title"] == "Padded"
+
+
+@pytest.mark.parametrize("title", ["", "   ", "x" * 201])
+def test_create_todo_invalid_title(client, title):
+    response = client.post("/api/todos", json={"title": title})
+    assert response.status_code == 422
+
+
+def test_create_todo_missing_title(client):
+    response = client.post("/api/todos", json={"description": "no title"})
+    assert response.status_code == 422
+
+
+def test_create_todo_title_and_description_limits(client):
+    response = client.post(
+        "/api/todos", json={"title": "x" * 200, "description": "d" * 2000}
+    )
+    assert response.status_code == 200
+    response = client.post("/api/todos", json={"title": "ok", "description": "d" * 2001})
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("title", ["", "   ", "x" * 201])
+def test_update_todo_invalid_title(client, title):
+    todo = Todo.create(title="Original", description="", completed=False)
+    response = client.put(f"/api/todos/{todo.id}", json={"title": title})
+    assert response.status_code == 422
+
+
+def test_update_todo_empty_body(client):
+    todo = Todo.create(title="Original", description="", completed=False)
+    response = client.put(f"/api/todos/{todo.id}", json={})
+    assert response.status_code == 422
+
+
+def test_update_todo_description_too_long(client):
+    todo = Todo.create(title="Original", description="", completed=False)
+    response = client.put(f"/api/todos/{todo.id}", json={"description": "d" * 2001})
+    assert response.status_code == 422
+
+
+def test_update_todo_completed_false_is_valid(client):
+    todo = Todo.create(title="Original", description="", completed=True)
+    response = client.put(f"/api/todos/{todo.id}", json={"completed": False})
+    assert response.status_code == 200
+    assert response.json()["completed"] == False
+
+
+def test_update_todo_strips_title(client):
+    todo = Todo.create(title="Original", description="", completed=False)
+    response = client.put(f"/api/todos/{todo.id}", json={"title": "  New  "})
+    assert response.status_code == 200
+    assert response.json()["title"] == "New"
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
