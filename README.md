@@ -42,9 +42,9 @@ The backend is layered, with each layer depending only on the one below it:
 ```
 Controller (controllers.py)   HTTP request/response handling, error translation
     ↓
-Repository (repositories.py)  Data access, conversion to response models
+Service (services.py)         Business logic, conversion to response models
     ↓
-Service (services.py)         Business logic
+Repository (repositories.py)  Data access, domain exceptions
     ↓
 Peewee models (models.py)  →  SQLite (todo.db)
 ```
@@ -57,7 +57,7 @@ The frontend mirrors this with a service layer: `ApiService` (base HTTP client) 
 
 1. A user interaction in a React component calls the `useTodos` hook.
 2. The hook runs a React Query query/mutation that calls a `TodoService` method, which issues an HTTP request via `ApiService`. In development Vite proxies `/api/*` to the backend.
-3. The FastAPI route delegates to `TodoController` → `TodoRepository` → `TodoService`, which reads or writes SQLite through Peewee.
+3. The FastAPI route delegates to `TodoController` → `TodoService` → `TodoRepository`, which reads or writes SQLite through Peewee.
 4. The JSON response returns to the frontend, React Query updates (or invalidates) its cache, and the UI re-renders.
 
 ### Features
